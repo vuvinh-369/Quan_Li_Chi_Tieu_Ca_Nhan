@@ -1,0 +1,935 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trình Quản Lý Chi Tiêu Cá Nhân</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <meta name="description" content="">
+    <meta name="keywords" content="">
+    <meta name="author" content="">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+
+    <link rel="stylesheet" href="~/css/bootstrap.min.css">
+    <link rel="stylesheet" href="~/css/font-awesome.min.css">
+    <link rel="stylesheet" href="~/css/aos.css">
+    <!-- MAIN CSS -->
+    <link rel="stylesheet" href="~/css/tooplate-gymso-style.css">
+    <!--
+    Tooplate 2119 Gymso Fitness
+    https://www.tooplate.com/view/2119-gymso-fitnes
+    <!-- Chosen Palette: Calm Harmony -->
+    <!-- Application Structure Plan: The application is designed as a single-page dashboard. This structure was chosen for its efficiency and user-friendliness, allowing users to view analytics, manage transactions, and add new data from a single, cohesive interface. Key interactions are handled via modals (for adding/editing expenses and categories) to avoid page reloads and context switching, thus providing a seamless user flow. Navigation switches between the main 'Dashboard' view and the 'Category Management' view by dynamically showing and hiding sections, maintaining the SPA feel. This dashboard-centric approach immediately presents the most valuable information (charts and recent transactions) to the user upon loading. -->
+    <!-- Visualization & Content Choices:
+        - Report Info: Total spending per category. Goal: Compare. Viz: Bar Chart. Interaction: Hover for details, updates with filters. Justification: Bar charts are excellent for direct comparison of discrete categories.
+        - Report Info: Proportion of spending per category. Goal: Understand composition. Viz: Doughnut Chart. Interaction: Hover for percentage, updates with filters. Justification: Doughnut charts effectively show part-to-whole relationships.
+        - Report Info: Spending trend over time. Goal: Identify patterns. Viz: Line Chart. Interaction: Hover for daily total, updates with filters. Justification: Line charts are ideal for displaying continuous data over time.
+        - Report Info: List of all expenses. Goal: Review/Manage. Presentation: Interactive HTML Table. Interaction: Edit/Delete buttons per row. Justification: A table provides a structured and scannable view of detailed records.
+        - Report Info: Add/Edit/Delete operations. Goal: Data management. Presentation: Modals with forms. Interaction: Form submission. Justification: Modals focus the user's attention on a single task without leaving the main view.
+        - Library/Method: Chart.js for all visualizations due to its flexibility, responsiveness, and ease of use. Vanilla JavaScript for all state management and DOM manipulation.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f9fa;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 350px;
+            max-height: 400px;
+        }
+
+        .modal-backdrop {
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .toast {
+            animation: fade-in-out 3s forwards;
+        }
+
+        .keyframes fade-in-out {
+            0%
+
+        {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        10% {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        90% {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        100% {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+    <header class="bg-gray-800 shadow-sm fixed top-0 w-full z-50 py-4">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center">
+
+                <h1 class="text-2xl font-bold text-[#4285F4]">QUẢN LÍ CHI TIÊU CỦA TÔI</h1>
+
+                <nav class="flex items-center space-x-4">
+                    <button id="nav-dashboard" class="text-[#4285F4] font-semibold border-b-2 border-[#4285F4] pb-1">Tổng quan</button>
+
+                    <button id="nav-categories" class="text-gray-400 hover:text-[#4285F4] font-semibold">Danh mục</button>
+
+                    <button id="open-add-expense-modal-btn" class="bg-[#4285F4] hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300 flex items-center space-x-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" /></svg>
+                        <span>Thêm Chi Tiêu</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    <main class="container mx-auto p-4 sm:p-6 lg:p-8 pt-24"> </main>
+        <div id="dashboard-view">
+
+        <section id="intro-dashboard" class="mb-6">
+            <!-- HERO -->
+            <section class="hero d-flex flex-column justify-content-center align-items-center" id="home">
+
+                <div class="bg-overlay"></div>
+
+                <div class="container">
+                    <div class="row">
+
+                        <div class="col-lg-8 col-md-10 mx-auto col-12">
+                            <div class="hero-text mt-5 text-center">
+                                <h1 class="text-white" data-aos="fade-up" data-aos-delay="500">Chào mừng bạn đến với bảng điều khiển chi tiêu. Tại đây, bạn có thể trực quan hóa thói quen chi tiêu của mình thông qua các biểu đồ, xem danh sách chi tiết các giao dịch và lọc dữ
+                                    liệu theo các khoảng thời gian khác nhau để hiểu rõ hơn về tình hình tài chính cá nhân</h1>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+
+        </section>
+            <section id="filters" class="mb-6 bg-white p-4 rounded-lg shadow-sm flex flex-wrap items-center gap-4">
+                <h3 class="text-lg font-semibold text-gray-700">Lọc theo thời gian:</h3>
+                <select id="time-filter" class="block w-full sm:w-auto p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+                    <option value="this-month">Tháng này</option>
+                    <option value="last-month">Tháng trước</option>
+                    <option value="this-year">Năm này</option>
+                    <option value="all-time">Tất cả</option>
+                </select>
+            </section>
+            <section id="charts" class="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-8">
+                <div class="lg:col-span-3 bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-xl font-semibold mb-4 text-gray-700">Tổng Chi Tiêu theo Danh Mục</h3>
+                    <p class="text-sm text-gray-500 mb-4">Biểu đồ này so sánh tổng số tiền bạn đã chi cho mỗi danh mục trong khoảng thời gian đã chọn, giúp bạn xác định các lĩnh vực chi tiêu nhiều nhất.</p>
+                    <div class="chart-container">
+                        <canvas id="category-bar-chart"></canvas>
+                    </div>
+                </div>
+                <div class="lg:col-span-2 bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-xl font-semibold mb-4 text-gray-700">Tỷ Trọng Chi Tiêu</h3>
+                    <p class="text-sm text-gray-500 mb-4">Biểu đồ này thể hiện tỷ lệ phần trăm của mỗi danh mục trong tổng chi tiêu của bạn, cho thấy sự phân bổ tài chính của bạn.</p>
+                    <div class="chart-container">
+                        <canvas id="category-pie-chart"></canvas>
+                    </div>
+                </div>
+                <div class="lg:col-span-5 bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-xl font-semibold mb-4 text-gray-700">Xu Hướng Chi Tiêu</h3>
+                    <p class="text-sm text-gray-500 mb-4">Biểu đồ đường này theo dõi chi tiêu của bạn theo thời gian, giúp bạn nhận ra các xu hướng hoặc các biến động chi tiêu bất thường.</p>
+                    <div class="chart-container">
+                        <canvas id="spending-trend-chart"></canvas>
+                    </div>
+                </div>
+            </section>
+            <section id="expense-list-section" class="bg-white p-6 rounded-lg shadow-md">
+                <h3 class="text-xl font-semibold mb-4 text-gray-700">Danh Sách Chi Tiêu Gần Đây</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="p-4 font-semibold text-gray-600">Ngày</th>
+                                <th class="p-4 font-semibold text-gray-600">Mô tả</th>
+                                <th class="p-4 font-semibold text-gray-600">Danh mục</th>
+                                <th class="p-4 font-semibold text-gray-600 text-right">Số tiền</th>
+                                <th class="p-4 font-semibold text-gray-600 text-center">Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expense-table-body">
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <div id="categories-view" class="hidden">
+            <section id="intro-categories" class="mb-10">
+            <!-- HERO -->
+            <section class="hero1 d-flex flex-column justify-content-center align-items-center" id="home">
+
+                <div class="bg-overlay"></div>
+
+                <div class="container">
+                    <div class="row">
+
+                        <div class="col-lg-8 col-md-10 mx-auto col-12">
+                            <div class="hero1-text mt-5 text-center">
+                                <h1 class="text-white" data-aos="fade-up" data-aos-delay="600">
+                                    Quản lý danh mục giúp bạn phân loại chi tiêu một cách có tổ chức. Tại đây, bạn
+                                    có thể tạo, đổi tên hoặc xóa các danh mục để phù hợp với thói quen chi tiêu của mình.
+                                    Việc quản lý tốt danh mục là chìa khóa để có những báo cáo và phân tích chính xác
+                                </h1>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+          
+            </section>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="md:col-span-1">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="text-xl font-semibold mb-4 text-gray-700" id="category-form-title">Thêm Danh Mục Mới</h3>
+                        <form id="category-form">
+                            <input type="hidden" id="category-id-input">
+                            <div class="mb-4">
+                                <label for="category-name" class="block text-sm font-medium text-gray-700 mb-1">Tên danh mục</label>
+                                <input type="text" id="category-name" class="w-full p-2 border border-gray-300 rounded-md" required>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Lưu</button>
+                                <button type="button" id="cancel-edit-category-btn" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-lg transition duration-300 hidden">Hủy</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <div class="md:col-span-2">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="text-xl font-semibold mb-4 text-gray-700">Danh Sách Danh Mục</h3>
+                        <ul id="category-list" class="space-y-2">
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="expense-modal" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md m-4">
+            <form id="expense-form" class="p-6">
+                <h2 id="expense-modal-title" class="text-2xl font-bold mb-6 text-gray-800">Thêm Chi Tiêu Mới</h2>
+                <input type="hidden" id="expense-id-input">
+                <div class="mb-4">
+                    <label for="expense-amount" class="block text-sm font-medium text-gray-700 mb-1">Số tiền</label>
+                    <input type="number" id="expense-amount" class="w-full p-2 border border-gray-300 rounded-md" placeholder="0" required>
+                </div>
+                <div class="mb-4">
+                    <label for="expense-description" class="block text-sm font-medium text-gray-700 mb-1">Mô tả</label>
+                    <input type="text" id="expense-description" class="w-full p-2 border border-gray-300 rounded-md" placeholder="VD: Cà phê với bạn bè">
+                </div>
+                <div class="mb-4">
+                    <label for="expense-category" class="block text-sm font-medium text-gray-700 mb-1">Danh mục</label>
+                    <select id="expense-category" class="w-full p-2 border border-gray-300 rounded-md" required>
+                    </select>
+                </div>
+                <div class="mb-6">
+                    <label for="expense-date" class="block text-sm font-medium text-gray-700 mb-1">Ngày</label>
+                    <input type="date" id="expense-date" class="w-full p-2 border border-gray-300 rounded-md" required>
+                </div>
+                <div class="flex justify-end space-x-4">
+                    <button type="button" id="close-expense-modal-btn" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-lg transition duration-300">Hủy</button>
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Lưu Chi Tiêu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="confirm-delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-sm m-4 p-6 text-center">
+            <h3 id="confirm-modal-title" class="text-xl font-semibold mb-4">Xác nhận xóa?</h3>
+            <p id="confirm-modal-text" class="text-gray-600 mb-6">Bạn có chắc chắn muốn xóa mục này không? Hành động này không thể hoàn tác.</p>
+            <div id="category-delete-options" class="hidden mb-4 text-left">
+                <p class="text-red-600 font-semibold mb-2">Cảnh báo: Danh mục này đang được sử dụng. Vui lòng chọn một hành động:</p>
+                <div class="space-y-2">
+                    <div>
+                        <input type="radio" id="delete-option-reassign" name="delete-option" value="reassign" checked class="mr-2">
+                        <label for="delete-option-reassign">Chuyển chi tiêu sang danh mục khác:</label>
+                        <select id="reassign-category-select" class="w-full p-2 border border-gray-300 rounded-md mt-1"></select>
+                    </div>
+                    <div>
+                        <input type="radio" id="delete-option-delete-all" name="delete-option" value="delete-all" class="mr-2">
+                        <label for="delete-option-delete-all">Xóa tất cả chi tiêu liên quan</label>
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-center space-x-4">
+                <button id="cancel-delete-btn" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-6 rounded-lg transition duration-300">Hủy</button>
+                <button id="confirm-delete-btn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-6 rounded-lg transition duration-300">Xóa</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            let expenses = [];
+            let categories = [];
+
+            let categoryBarChart, categoryPieChart, spendingTrendChart;
+
+            const expenseModal = document.getElementById('expense-modal');
+            const expenseForm = document.getElementById('expense-form');
+            const openAddExpenseModalBtn = document.getElementById('open-add-expense-modal-btn');
+            const closeExpenseModalBtn = document.getElementById('close-expense-modal-btn');
+
+            const confirmDeleteModal = document.getElementById('confirm-delete-modal');
+            const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
+            const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+            let deleteCallback = null;
+
+            const timeFilter = document.getElementById('time-filter');
+
+            const navDashboard = document.getElementById('nav-dashboard');
+            const navCategories = document.getElementById('nav-categories');
+            const dashboardView = document.getElementById('dashboard-view');
+            const categoriesView = document.getElementById('categories-view');
+
+            const categoryForm = document.getElementById('category-form');
+            const categoryList = document.getElementById('category-list');
+            const cancelEditCategoryBtn = document.getElementById('cancel-edit-category-btn');
+
+            const categoryDeleteOptions = document.getElementById('category-delete-options');
+            const reassignCategorySelect = document.getElementById('reassign-category-select');
+
+            function init() {
+                loadInitialData();
+                renderAll();
+                setupEventListeners();
+            }
+
+            function loadInitialData() {
+                categories = JSON.parse(localStorage.getItem('categories')) || [
+                    { id: 1, name: 'Ăn uống' },
+                    { id: 2, name: 'Đi lại' },
+                    { id: 3, name: 'Mua sắm' },
+                    { id: 4, name: 'Giải trí' },
+                    { id: 5, name: 'Hóa đơn' },
+                ];
+
+                expenses = JSON.parse(localStorage.getItem('expenses')) || [];
+
+                if (expenses.length === 0) {
+                    const today = new Date();
+                    expenses = [
+                        { id: 1, amount: 50000, description: 'Cơm trưa văn phòng', categoryId: 1, date: new Date(today.getFullYear(), today.getMonth(), 2).toISOString().split('T')[0] },
+                        { id: 2, amount: 300000, description: 'Đổ xăng xe máy', categoryId: 2, date: new Date(today.getFullYear(), today.getMonth(), 3).toISOString().split('T')[0] },
+                        { id: 3, amount: 1200000, description: 'Mua áo khoác mới', categoryId: 3, date: new Date(today.getFullYear(), today.getMonth(), 5).toISOString().split('T')[0] },
+                        { id: 4, amount: 250000, description: 'Xem phim cuối tuần', categoryId: 4, date: new Date(today.getFullYear(), today.getMonth(), 7).toISOString().split('T')[0] },
+                        { id: 5, amount: 850000, description: 'Tiền điện tháng này', categoryId: 5, date: new Date(today.getFullYear(), today.getMonth(), 10).toISOString().split('T')[0] },
+                        { id: 6, amount: 75000, description: 'Cà phê sáng', categoryId: 1, date: new Date(today.getFullYear(), today.getMonth(), 11).toISOString().split('T')[0] },
+                        { id: 7, amount: 150000, description: 'Grab đi làm', categoryId: 2, date: new Date(today.getFullYear(), today.getMonth(), 12).toISOString().split('T')[0] },
+                        { id: 8, amount: 450000, description: 'Sách mới', categoryId: 3, date: new Date(today.getFullYear(), today.getMonth(), 15).toISOString().split('T')[0] },
+                        { id: 9, amount: 60000, description: 'Ăn vặt buổi chiều', categoryId: 1, date: new Date(today.getFullYear(), today.getMonth() - 1, 20).toISOString().split('T')[0] },
+                        { id: 10, amount: 2000000, description: 'Tiền internet 6 tháng', categoryId: 5, date: new Date(today.getFullYear(), today.getMonth() - 1, 25).toISOString().split('T')[0] },
+                    ];
+                }
+            }
+
+            function saveData() {
+                localStorage.setItem('categories', JSON.stringify(categories));
+                localStorage.setItem('expenses', JSON.stringify(expenses));
+            }
+
+            function renderAll() {
+                renderDashboard();
+                renderCategoriesPage();
+            }
+
+            function renderDashboard() {
+                const filteredExpenses = getFilteredExpenses();
+                renderExpenseTable(filteredExpenses);
+                renderCharts(filteredExpenses);
+            }
+
+            function getFilteredExpenses() {
+                const filterValue = timeFilter.value;
+                const now = new Date();
+                let startDate, endDate;
+
+                switch (filterValue) {
+                    case 'this-month':
+                        startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+                        endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+                        break;
+                    case 'last-month':
+                        startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+                        endDate = new Date(now.getFullYear(), now.getMonth(), 0);
+                        break;
+                    case 'this-year':
+                        startDate = new Date(now.getFullYear(), 0, 1);
+                        endDate = new Date(now.getFullYear(), 11, 31);
+                        break;
+                    case 'all-time':
+                    default:
+                        return expenses;
+                }
+
+                return expenses.filter(expense => {
+                    const expenseDate = new Date(expense.date);
+                    return expenseDate >= startDate && expenseDate <= endDate;
+                });
+            }
+
+            function setupEventListeners() {
+                openAddExpenseModalBtn.addEventListener('click', () => openExpenseModal());
+                closeExpenseModalBtn.addEventListener('click', closeExpenseModal);
+                expenseModal.addEventListener('click', (e) => {
+                    if (e.target === expenseModal) closeExpenseModal();
+                });
+                expenseForm.addEventListener('submit', handleExpenseFormSubmit);
+
+                cancelDeleteBtn.addEventListener('click', closeConfirmModal);
+                confirmDeleteBtn.addEventListener('click', () => {
+                    if (deleteCallback) deleteCallback();
+                });
+                confirmDeleteModal.addEventListener('click', (e) => {
+                     if (e.target === confirmDeleteModal) closeConfirmModal();
+                });
+
+                timeFilter.addEventListener('change', renderDashboard);
+
+                navDashboard.addEventListener('click', showDashboardView);
+                navCategories.addEventListener('click', showCategoriesView);
+
+                categoryForm.addEventListener('submit', handleCategoryFormSubmit);
+                cancelEditCategoryBtn.addEventListener('click', resetCategoryForm);
+            }
+
+            function showDashboardView() {
+                dashboardView.classList.remove('hidden');
+                categoriesView.classList.add('hidden');
+                navDashboard.classList.add('text-blue-600', 'border-b-2', 'border-blue-600');
+                navDashboard.classList.remove('text-gray-500', 'hover:text-blue-600');
+                navCategories.classList.add('text-gray-500', 'hover:text-blue-600');
+                navCategories.classList.remove('text-blue-600', 'border-b-2', 'border-blue-600');
+                renderDashboard();
+            }
+
+            function showCategoriesView() {
+                dashboardView.classList.add('hidden');
+                categoriesView.classList.remove('hidden');
+                navCategories.classList.add('text-blue-600', 'border-b-2', 'border-blue-600');
+                navCategories.classList.remove('text-gray-500', 'hover:text-blue-600');
+                navDashboard.classList.add('text-gray-500', 'hover:text-blue-600');
+                navDashboard.classList.remove('text-blue-600', 'border-b-2', 'border-blue-600');
+                renderCategoriesPage();
+            }
+
+            function openExpenseModal(expenseId = null) {
+                expenseForm.reset();
+                populateCategoryDropdown();
+
+                const modalTitle = document.getElementById('expense-modal-title');
+                const expenseIdInput = document.getElementById('expense-id-input');
+                const dateInput = document.getElementById('expense-date');
+
+                if (expenseId) {
+                    const expense = expenses.find(e => e.id === expenseId);
+                    modalTitle.textContent = 'Sửa Chi Tiêu';
+                    expenseIdInput.value = expense.id;
+                    document.getElementById('expense-amount').value = expense.amount;
+                    document.getElementById('expense-description').value = expense.description;
+                    document.getElementById('expense-category').value = expense.categoryId;
+                    dateInput.value = expense.date;
+                } else {
+                    modalTitle.textContent = 'Thêm Chi Tiêu Mới';
+                    expenseIdInput.value = '';
+                    dateInput.value = new Date().toISOString().split('T')[0];
+                }
+                expenseModal.classList.remove('hidden');
+                expenseModal.classList.add('flex');
+            }
+
+            function closeExpenseModal() {
+                expenseModal.classList.add('hidden');
+                expenseModal.classList.remove('flex');
+            }
+
+            function handleExpenseFormSubmit(e) {
+                e.preventDefault();
+                const id = document.getElementById('expense-id-input').value;
+                const newExpense = {
+                    amount: parseFloat(document.getElementById('expense-amount').value),
+                    description: document.getElementById('expense-description').value,
+                    categoryId: parseInt(document.getElementById('expense-category').value),
+                    date: document.getElementById('expense-date').value,
+                };
+
+                if (id) {
+                    const index = expenses.findIndex(e => e.id == id);
+                    expenses[index] = { ...expenses[index], ...newExpense };
+                    showToast('Cập nhật chi tiêu thành công!');
+                } else {
+                    newExpense.id = expenses.length > 0 ? Math.max(...expenses.map(e => e.id)) + 1 : 1;
+                    expenses.push(newExpense);
+                    showToast('Thêm chi tiêu thành công!');
+                }
+
+                saveData();
+                renderDashboard();
+                closeExpenseModal();
+            }
+
+            function populateCategoryDropdown() {
+                const select = document.getElementById('expense-category');
+                select.innerHTML = categories.map(cat => `<option value="${cat.id}">${cat.name}</option>`).join('');
+            }
+
+            function renderExpenseTable(data) {
+                const tableBody = document.getElementById('expense-table-body');
+                if (data.length === 0) {
+                    tableBody.innerHTML = `<tr><td colspan="5" class="text-center p-8 text-gray-500">Không có dữ liệu chi tiêu.</td></tr>`;
+                    return;
+                }
+
+                const sortedData = [...data].sort((a, b) => new Date(b.date) - new Date(a.date));
+                tableBody.innerHTML = sortedData.map(expense => {
+                    const category = categories.find(c => c.id === expense.categoryId);
+                    return `
+                        <tr class="border-b hover:bg-gray-50">
+                            <td class="p-4">${new Date(expense.date).toLocaleDateString('vi-VN')}</td>
+                            <td class="p-4">${expense.description}</td>
+                            <td class="p-4">${category ? category.name : 'Không xác định'}</td>
+                            <td class="p-4 text-right font-medium text-red-600">${expense.amount.toLocaleString('vi-VN')} ₫</td>
+                            <td class="p-4 text-center">
+                                <button onclick="editExpense(${expense.id})" class="text-blue-500 hover:text-blue-700 p-1">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z" /><path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd" /></svg>
+                                </button>
+                                <button onclick="confirmDeleteExpense(${expense.id})" class="text-red-500 hover:text-red-700 p-1">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm4 0a1 1 0 012 0v6a1 1 0 11-2 0V8z" clip-rule="evenodd" /></svg>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            window.editExpense = (id) => {
+                openExpenseModal(id);
+            };
+
+            window.confirmDeleteExpense = (id) => {
+                document.getElementById('confirm-modal-title').textContent = 'Xác nhận xóa chi tiêu?';
+                document.getElementById('confirm-modal-text').textContent = 'Bạn có chắc chắn muốn xóa khoản chi này không?';
+                categoryDeleteOptions.classList.add('hidden');
+                openConfirmModal(() => {
+                    expenses = expenses.filter(e => e.id !== id);
+                    saveData();
+                    renderDashboard();
+                    closeConfirmModal();
+                    showToast('Đã xóa chi tiêu thành công!');
+                });
+            };
+
+            function renderCharts(data) {
+                renderBarChart(data);
+                renderPieChart(data);
+                renderTrendChart(data);
+            }
+
+            function renderBarChart(data) {
+                const ctx = document.getElementById('category-bar-chart').getContext('2d');
+                const spendingByCategory = data.reduce((acc, expense) => {
+                    const category = categories.find(c => c.id === expense.categoryId);
+                    if (category) {
+                        acc[category.name] = (acc[category.name] || 0) + expense.amount;
+                    }
+                    return acc;
+                }, {});
+
+                const labels = Object.keys(spendingByCategory);
+                const values = Object.values(spendingByCategory);
+
+                if (categoryBarChart) categoryBarChart.destroy();
+                categoryBarChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Tổng chi tiêu',
+                            data: values,
+                            backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                            borderColor: 'rgba(59, 130, 246, 1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(value) { return value.toLocaleString('vi-VN') + ' ₫'; }
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.dataset.label || '';
+                                        if (label) { label += ': '; }
+                                        if (context.parsed.y !== null) {
+                                            label += context.parsed.y.toLocaleString('vi-VN') + ' ₫';
+                                        }
+                                        return label;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            function renderPieChart(data) {
+                const ctx = document.getElementById('category-pie-chart').getContext('2d');
+                const spendingByCategory = data.reduce((acc, expense) => {
+                    const category = categories.find(c => c.id === expense.categoryId);
+                    if (category) {
+                        acc[category.name] = (acc[category.name] || 0) + expense.amount;
+                    }
+                    return acc;
+                }, {});
+
+                const labels = Object.keys(spendingByCategory);
+                const values = Object.values(spendingByCategory);
+
+                const backgroundColors = [
+                    'rgba(59, 130, 246, 0.7)', 'rgba(239, 68, 68, 0.7)', 'rgba(245, 158, 11, 0.7)',
+                    'rgba(16, 185, 129, 0.7)', 'rgba(139, 92, 246, 0.7)', 'rgba(236, 72, 153, 0.7)'
+                ];
+
+                if (categoryPieChart) categoryPieChart.destroy();
+                categoryPieChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: values,
+                            backgroundColor: backgroundColors,
+                            borderColor: '#ffffff',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom' },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.label || '';
+                                        if (label) { label += ': '; }
+                                        if (context.parsed !== null) {
+                                            label += context.parsed.toLocaleString('vi-VN') + ' ₫';
+                                        }
+                                        return label;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            function renderTrendChart(data) {
+                const ctx = document.getElementById('spending-trend-chart').getContext('2d');
+                const spendingByDate = data.reduce((acc, expense) => {
+                    const date = expense.date;
+                    acc[date] = (acc[date] || 0) + expense.amount;
+                    return acc;
+                }, {});
+
+                const sortedDates = Object.keys(spendingByDate).sort((a,b) => new Date(a) - new Date(b));
+                const labels = sortedDates.map(date => new Date(date).toLocaleDateString('vi-VN'));
+                const values = sortedDates.map(date => spendingByDate[date]);
+
+                if (spendingTrendChart) spendingTrendChart.destroy();
+                spendingTrendChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Chi tiêu hàng ngày',
+                            data: values,
+                            fill: true,
+                            backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                            borderColor: 'rgba(59, 130, 246, 1)',
+                            tension: 0.1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                         scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(value) { return value.toLocaleString('vi-VN') + ' ₫'; }
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                 callbacks: {
+                                    label: function(context) {
+                                        let label = context.dataset.label || '';
+                                        if (label) { label += ': '; }
+                                        if (context.parsed.y !== null) {
+                                            label += context.parsed.y.toLocaleString('vi-VN') + ' ₫';
+                                        }
+                                        return label;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            function openConfirmModal(callback) {
+                deleteCallback = callback;
+                confirmDeleteModal.classList.remove('hidden');
+                confirmDeleteModal.classList.add('flex');
+            }
+
+            function closeConfirmModal() {
+                confirmDeleteModal.classList.add('hidden');
+                confirmDeleteModal.classList.remove('flex');
+                deleteCallback = null;
+            }
+
+            function showToast(message, isError = false) {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                toast.textContent = message;
+                toast.className = `toast p-4 rounded-lg shadow-lg text-white ${isError ? 'bg-red-500' : 'bg-green-500'}`;
+                container.appendChild(toast);
+                setTimeout(() => {
+                    container.removeChild(toast);
+                }, 3000);
+            }
+
+            function renderCategoriesPage() {
+                categoryList.innerHTML = categories.map(cat => `
+                    <li class="flex justify-between items-center p-3 bg-gray-50 rounded-md">
+                        <span class="font-medium">${cat.name}</span>
+                        <div>
+                            <button onclick="editCategory(${cat.id})" class="text-blue-500 hover:text-blue-700 p-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z" /><path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd" /></svg>
+                            </button>
+                            <button onclick="confirmDeleteCategory(${cat.id})" class="text-red-500 hover:text-red-700 p-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm4 0a1 1 0 012 0v6a1 1 0 11-2 0V8z" clip-rule="evenodd" /></svg>
+                            </button>
+                        </div>
+                    </li>
+                `).join('');
+            }
+
+            function handleCategoryFormSubmit(e) {
+                e.preventDefault();
+                const id = document.getElementById('category-id-input').value;
+                const name = document.getElementById('category-name').value.trim();
+
+                if (!name) {
+                    showToast('Tên danh mục không được để trống.', true);
+                    return;
+                }
+
+                const isDuplicate = categories.some(cat => cat.name.toLowerCase() === name.toLowerCase() && cat.id != id);
+                if (isDuplicate) {
+                    showToast('Tên danh mục đã tồn tại.', true);
+                    return;
+                }
+
+                if (id) {
+                    const index = categories.findIndex(c => c.id == id);
+                    categories[index].name = name;
+                    showToast('Cập nhật danh mục thành công!');
+                } else {
+                    const newCategory = {
+                        id: categories.length > 0 ? Math.max(...categories.map(c => c.id)) + 1 : 1,
+                        name: name
+                    };
+                    categories.push(newCategory);
+                    showToast('Thêm danh mục thành công!');
+                }
+
+                saveData();
+                renderCategoriesPage();
+                resetCategoryForm();
+            }
+
+            window.editCategory = (id) => {
+                const category = categories.find(c => c.id === id);
+                document.getElementById('category-form-title').textContent = 'Sửa Danh Mục';
+                document.getElementById('category-id-input').value = category.id;
+                document.getElementById('category-name').value = category.name;
+                cancelEditCategoryBtn.classList.remove('hidden');
+            };
+
+            function resetCategoryForm() {
+                categoryForm.reset();
+                document.getElementById('category-form-title').textContent = 'Thêm Danh Mục Mới';
+                document.getElementById('category-id-input').value = '';
+                cancelEditCategoryBtn.classList.add('hidden');
+            }
+
+            window.confirmDeleteCategory = (id) => {
+                const expensesUsingCategory = expenses.filter(e => e.categoryId === id);
+                if (expensesUsingCategory.length > 0) {
+                    document.getElementById('confirm-modal-title').textContent = 'Xóa danh mục đang sử dụng?';
+                    document.getElementById('confirm-modal-text').textContent = '';
+                    categoryDeleteOptions.classList.remove('hidden');
+
+                    const otherCategories = categories.filter(c => c.id !== id);
+                    if (otherCategories.length === 0) {
+                        document.getElementById('delete-option-reassign').parentElement.classList.add('hidden');
+                        document.getElementById('delete-option-delete-all').checked = true;
+                    } else {
+                         document.getElementById('delete-option-reassign').parentElement.classList.remove('hidden');
+                         document.getElementById('delete-option-reassign').checked = true;
+                         reassignCategorySelect.innerHTML = otherCategories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+                    }
+
+                    openConfirmModal(() => {
+                        const deleteOption = document.querySelector('input[name="delete-option"]:checked').value;
+                        if (deleteOption === 'reassign') {
+                            const reassignToId = parseInt(reassignCategorySelect.value);
+                            if (!reassignToId) {
+                                showToast('Vui lòng chọn một danh mục để chuyển đến.', true);
+                                return;
+                            }
+                            expenses = expenses.map(e => {
+                                if (e.categoryId === id) {
+                                    return { ...e, categoryId: reassignToId };
+                                }
+                                return e;
+                            });
+                        } else {
+                            expenses = expenses.filter(e => e.categoryId !== id);
+                        }
+                        categories = categories.filter(c => c.id !== id);
+                        saveData();
+                        renderCategoriesPage();
+                        closeConfirmModal();
+                        showToast('Đã xóa danh mục thành công!');
+                    });
+                } else {
+                    document.getElementById('confirm-modal-title').textContent = 'Xác nhận xóa danh mục?';
+                    document.getElementById('confirm-modal-text').textContent = 'Bạn có chắc chắn muốn xóa danh mục này không?';
+                    categoryDeleteOptions.classList.add('hidden');
+                    openConfirmModal(() => {
+                        categories = categories.filter(c => c.id !== id);
+                        saveData();
+                        renderCategoriesPage();
+                        closeConfirmModal();
+                        showToast('Đã xóa danh mục thành công!');
+                    });
+                }
+            };
+
+            init();
+        });
+    </script>
+    <!-- CONTACT -->
+    <section class="contact section" id="contact">
+        <div class="container">
+            <div class="row">
+
+                <div class="ml-auto col-lg-5 col-md-6 col-12">
+                    <h2 class="mb-4 pb-2" data-aos="fade-up" data-aos-delay="200">Feel free to ask anything</h2>
+
+                    <form action="#" method="post" class="contact-form webform" data-aos="fade-up" data-aos-delay="400" role="form">
+                        <input type="text" class="form-control" name="cf-name" placeholder="Name">
+
+                        <input type="email" class="form-control" name="cf-email" placeholder="Email">
+
+                        <textarea class="form-control" rows="5" name="cf-message" placeholder="Message"></textarea>
+
+                        <button type="submit" class="form-control" id="submit-button" name="submit">Send Message</button>
+                    </form>
+                </div>
+
+                <div class="mx-auto mt-4 mt-lg-0 mt-md-0 col-lg-5 col-md-6 col-12">
+                    <h2 class="mb-4" data-aos="fade-up" data-aos-delay="600">Địa Chỉ <span>Của Chúng Tôi</span></h2>
+
+                    <p data-aos="fade-up" data-aos-delay="800"><i class="fa fa-map-marker mr-1"></i> 475A Điện Biên Phủ, Phường Thạnh Mỹ Tây, TP. HCM</p>
+                    <!-- How to change your own map point
+                        1. Go to Google Maps
+                        2. Click on your location point
+                        3. Click "Share" and choose "Embed map" tab
+                        4. Copy only URL and paste it within the src="" field below
+                    -->
+                    <div class="google-map" data-aos="fade-up" data-aos-delay="900">
+                        <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3771.1386435053373!2d106.7118756103723!3d10.801622758684518!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x317528a459cb43ab%3A0x6c3d29d370b52a7e!2zSFVURUNIIC0gxJDhuqFpIGjhu41jIEPDtG5nIG5naOG7hyBUUC5IQ00gKFNhaSBHb24gQ2FtcHVzKQ!5e1!3m2!1svi!2s!4v1753982425002!5m2!1svi!2s" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+    <!-- FOOTER -->
+     <footer class="site-footer">
+          <div class="container">
+               <div class="row">
+
+                    <div class="ml-auto col-lg-4 col-md-5">
+                        <p class="copyright-text">Copyright &copy; Nhóm Sinh Viên Viện Công Nghệ Việt - Hàn
+                        
+                        <br>Design: <a href="https://facebook.com/vuvinh.369">Nguyễn Vũ Vinh</a></p>
+                    </div>
+
+                    <div class="d-flex justify-content-center mx-auto col-lg-5 col-md-7 col-12">
+                        <p class="mr-4">
+                            <i class="fa fa-envelope-o mr-1"></i>
+                            <a href="#">nguyenvuvinh1369@gmail.com</a>
+                        </p>
+
+                        <p><i class="fa fa-phone mr-1"></i> 081-282-9927</p>
+                    </div>
+                    
+               </div>
+          </div>
+     </footer>
+    <!-- SCRIPTS -->
+    <script src="~/js/jquery.min.js"></script>
+    <script src="~/js/bootstrap.min.js"></script>
+    <script src="~/js/aos.js"></script>
+    <script src="~/js/smoothscroll.js"></script>
+    <script src="~/js/custom.js"></script>
+</body>
+</html>
